@@ -1,0 +1,30 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: C:\Programs\Codes\PyCharm\Coursework3
+configfile: pyproject.toml
+plugins: cov-7.1.0
+collected 27 items
+
+tests\api_hh_test.py ...                                                 [ 11%]
+tests\database_test.py ...                                               [ 22%]
+tests\db_create_test.py ....                                             [ 37%]
+tests\db_manager_test.py ......                                          [ 59%]
+tests\user_manager_test.py ......                                        [ 81%]
+tests\vacancies_test.py .....                                            [100%]
+
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.2-final-0 _______________
+
+Name                       Stmts   Miss  Cover
+----------------------------------------------
+src\__init__.py                0      0   100%
+src\api_hh.py                 15      0   100%
+src\database\__init__.py       2      0   100%
+src\database\database.py     113     12    89%
+src\db_create.py              46      2    96%
+src\db_manager.py             38      0   100%
+src\user_manager.py           77      0   100%
+src\vacancies.py              21      0   100%
+----------------------------------------------
+TOTAL                        312     14    96%
+============================= 27 passed in 0.18s ==============================
