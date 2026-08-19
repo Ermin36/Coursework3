@@ -1,4 +1,5 @@
 import os
+from psycopg2 import sql
 
 from dotenv import load_dotenv
 
@@ -13,6 +14,18 @@ class DBCreate:
     def __init__(self) -> None:
         self._acc_data = self._get_acc_database()
         host, user, password, db_name = self._acc_data
+
+        db_list = DataBase.db_list(host, user, password)
+        if db_name not in db_list:
+            connect = DataBase.connect_db(host, user, password)
+            connect.autocommit = True
+            with connect.cursor() as cursor:
+                cursor.execute(
+                    sql.SQL("CREATE DATABASE {};").format(sql.Identifier(db_name))
+                )
+                connect.commit()
+                cursor.close()
+                connect.close()
         self.database = DataBase(host, user, password, db_name)
         self._create_db()
 

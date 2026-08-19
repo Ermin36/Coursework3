@@ -13,6 +13,7 @@ class TestDBCreate:
         with patch.object(DBCreate, '_get_acc_database') as mock_env:
             mock_env.return_value = ['test', 'user', 'password', 'database']
             with patch('src.db_create.DataBase', db) as mock_database:
+                mock_database.db_list.return_value = ["database"]
                 with patch.object(DBCreate, '_create_db') as mock_create_db:
                     DBCreate()
                     mock_create_db.assert_called_once()
