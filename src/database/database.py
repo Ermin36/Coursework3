@@ -166,11 +166,30 @@ class DataBase:
         self._tables = _TableProxy(self)
 
     @staticmethod
+    def connect_db(host: str, user: str, password: str, port: int = 5432) -> Any:
+
+        return psycopg2.connect(
+            host=host, user=user, password=password, dbname='postgres', port=port, client_encoding="utf-8"
+        )
+
+    @staticmethod
     def _connect(host: str, user: str, password: str, dbname: str, port: int) -> Any:
 
         return psycopg2.connect(
             host=host, user=user, password=password, dbname=dbname, port=port, client_encoding="utf-8"
         )
+
+    @classmethod
+    def db_list(cls, host: str, user: str, password: str, port: int = 5432) -> list[str]:
+
+        connect = cls.connect_db(host=host, user=user, password=password, port=port)
+
+        with connect.cursor() as cursor:
+            cursor.execute("select datname from pg_database")
+            data_list = cursor.fetchall()
+            cursor.close()
+            connect.close()
+            return [item[0] for item in data_list]
 
     @property
     def cursor(self) -> psycopg2._psycopg.cursor:
