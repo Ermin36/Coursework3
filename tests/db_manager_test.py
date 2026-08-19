@@ -150,4 +150,4 @@ class TestDBManager:
             select v.id, e.name, v.name, v.url
             from hh_ru.vacancies v join hh_ru.employees e on v.id_employee = e.id
             where v.name like %s
-        """, ('Python', ))
+        """, ('%Python%', ))

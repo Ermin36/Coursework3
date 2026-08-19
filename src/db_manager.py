@@ -107,7 +107,7 @@ class DBManager:
             from hh_ru.vacancies v join hh_ru.employees e on v.id_employee = e.id
             where v.name like %s
         """
-        self._database.cursor.execute(sql_data, (str_find,))
+        self._database.cursor.execute(sql_data, (f"%{str_find}%",))
         vacancies_data = self._database.cursor.fetchall()
         return [
             {
