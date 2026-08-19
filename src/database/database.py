@@ -1,9 +1,29 @@
-import psycopg2
-from psycopg2._psycopg import cursor
 from typing import Any, Iterator
 
+import psycopg2
 
-#host = 'localhost', user = 'rikki', password = '5535256665', dbname = 'demo'
+
+# host = 'localhost', user = 'rikki', password = '5535256665', dbname = 'demo'
+class ColumnData:
+
+    name: str
+    type: str
+    is_nullable: bool
+    is_primary_key: bool
+
+    def __init__(self, name: str, data_type: str, is_nullable: bool = True, is_primary_key: bool = False) -> None:
+        self.name = name
+        self.type = data_type
+        self.is_nullable = is_nullable
+        self.is_primary_key = is_primary_key
+
+    def get_sql(self) -> str:
+        return (
+            f"{self.name} {self.type} "
+            f"{'primary key' if self.is_primary_key else 'not null' if not self.is_nullable else ''}"
+        )
+
+
 class _SchemaProxy:
 
     database: DataBase
@@ -16,7 +36,7 @@ class _SchemaProxy:
     def _get_schemas(self) -> list[str]:
         self.database.cursor.execute("select schema_name from information_schema.schemata")
         data = self.database.cursor.fetchall()
-        return [item[0] for item in data if item[0] not in ('information_schema', 'pg_catalog', 'pg_toast')]
+        return [item[0] for item in data if item[0] not in ("information_schema", "pg_catalog", "pg_toast")]
 
     def create(self, name: str) -> bool:
         """
@@ -31,14 +51,16 @@ class _SchemaProxy:
             return True
         return False
 
-    def drop(self, name: str) -> bool:
+    def drop(self, name: str, is_cascade: bool = False) -> bool:
         """
         Удаляет схему
         :param name: имя схемы
+        :param is_cascade: принудительное удаление
         :return: успешносить выполнения
         """
         if name in self._schemas:
-            self.database.cursor.execute("drop schema {};".format(name))
+            sql_data = "drop schema {} cascade;" if is_cascade else "drop schema {};"
+            self.database.cursor.execute(sql_data.format(name))
             self.database.commit()
             self._schemas.remove(name)
             return True
@@ -65,42 +87,56 @@ class _TableProxy:
         schemas = list(self.database.schemas)
         tables = []
         for schema in schemas:
-            self.database.cursor.execute("select table_name "
-                "from information_schema.tables where table_schema = '{}' and table_type = 'BASE TABLE'".format(schema))
+            self.database.cursor.execute(
+                "select table_name "
+                "from information_schema.tables where table_schema = '{}' and table_type = 'BASE TABLE'".format(schema)
+            )
             data = self.database.cursor.fetchall()
-            data = [item[0] for item in data]
-            tables += data
+            data_ = [item[0] for item in data]
+            tables += data_
 
         return tables
 
-    def create(self, name: str, schema_name: str = None) -> bool:
+    def create(self, name: str, schema_name: str | None = None, columns: list[ColumnData] | None = None) -> bool:
         """
         Создаёт таблицу
         :param name: имя таблицы
         :param schema_name: имя схемы (по умолчанию None)
+        :param columns: столбцы таблицы
         :return: успешность выполнения
         """
         data_name = name
-        if name not in self._tables:
+
+        column_data: str = ""
+
+        if columns:
+            columns[0].is_primary_key = True
+            column_data = ", ".join([column.get_sql() for column in columns])
+
+        if data_name not in self._tables:
             if schema_name is not None:
                 if schema_name in self.database.schemas:
-                    data_name = f'{schema_name}.{name}'
+                    data_name = f"{schema_name}.{name}"
                 else:
                     return False
-            self.database.cursor.execute("create table {}();".format(data_name))
+            self.database.cursor.execute("create table {}({});".format(data_name, column_data))
             self.database.commit()
             self._tables.append(name)
             return True
         return False
 
-    def drop(self, name: str) -> bool:
+    def drop(self, name: str, schema: str | None = None) -> bool:
         """
         Удаляет таблицу
         :param name: имя таблицы
+        :param schema: имя схемы
         :return: успешность выполнения
         """
         if name in self._tables:
-            self.database.cursor.execute("drop table {};".format(name))
+            new_name = name
+            if schema is not None:
+                new_name = "{}.{}".format(schema, name)
+            self.database.cursor.execute("drop table {};".format(new_name))
             self.database.commit()
             self._tables.remove(name)
             return True
@@ -115,7 +151,7 @@ class _TableProxy:
 
 class DataBase:
 
-    _cursor: cursor
+    _cursor: psycopg2._psycopg.cursor
     _name: str
     _connection: Any
     _schemas: _SchemaProxy
@@ -123,7 +159,7 @@ class DataBase:
 
     def __init__(self, host: str, user: str, password: str, dbname: str, port: int = 5432) -> None:
 
-        self.name = dbname
+        self._name = dbname
         self._connection = self._connect(host=host, user=user, password=password, dbname=dbname, port=port)
         self._cursor = self._connection.cursor()
         self._schemas = _SchemaProxy(self)
@@ -132,11 +168,12 @@ class DataBase:
     @staticmethod
     def _connect(host: str, user: str, password: str, dbname: str, port: int) -> Any:
 
-        return psycopg2.connect(host=host, user=user,
-                                  password=password, dbname=dbname, port=port, client_encoding="utf-8")
+        return psycopg2.connect(
+            host=host, user=user, password=password, dbname=dbname, port=port, client_encoding="utf-8"
+        )
 
     @property
-    def cursor(self) -> cursor:
+    def cursor(self) -> psycopg2._psycopg.cursor:
         return self._cursor
 
     def commit(self) -> None:

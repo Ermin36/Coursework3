@@ -7,6 +7,7 @@ class TestDataBase:
 
     @pytest.fixture
     def database(self) -> DataBase:
+        """Mock DataBase"""
         connection_mock = Mock()
         cursor_mock = Mock()
 
@@ -21,19 +22,19 @@ class TestDataBase:
             ]
 
             cursor_mock.execute = Mock()
-            db = DataBase(host = 'localhost', user = 'rikki', password = '5535256665', dbname = 'test')
+            db = DataBase(host = 'localhost', user = 'rikki', password = '7743', dbname = 'test')
             return db
 
     def test_init(self, database: DataBase) -> None:
-
-        assert database.name == 'test'
+        """Тест инииализации"""
+        assert database._name == 'test'
         assert list(database.schemas) == ['public']
         assert 'public' in database.schemas
         assert list(database.tables) == ['test','data']
         assert 'test' in database.tables
 
     def test_schemas(self, database: DataBase) -> None:
-
+        """Тест класса _SchemaProxy"""
         database.schemas.create('test')
         assert 'test' in database.schemas
         out = database.schemas.create('test')
@@ -45,7 +46,7 @@ class TestDataBase:
         assert out is False
 
     def test_tables(self, database: DataBase) -> None:
-
+        """Тест класса _TableProxy"""
         out = database.tables.create('crea', 'testing')
         assert out is False
 
